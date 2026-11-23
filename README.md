@@ -137,6 +137,7 @@ content; string values passed to `innerHTML` must be trusted HTML.
 | Public API | [API reference](docs/api.en.md) | [Referencja API](docs/api.md) |
 | Extension points | [Custom bindings](docs/custom-bindings.en.md) | [Własne bindingi](docs/custom-bindings.md) |
 | Build and tests | [Development guide](docs/testing.en.md) | [Budowanie i testy](docs/testing.md) |
+| Release process | [Releasing](docs/releasing.en.md) | [Publikowanie wersji](docs/releasing.md) |
 
 ## Roadmap
 
