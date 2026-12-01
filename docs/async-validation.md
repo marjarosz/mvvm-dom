@@ -1,9 +1,19 @@
 # Walidacja asynchroniczna
 
 Funkcja przygotowywana do 1.1.0. Dotychczasowy interfejs walidatora, dekorator
-`@validate`, settery i `validate()` pozostają synchroniczne. Reguły async
+`@validate` i `validate()` pozostają synchroniczne. Pola bez reguł async zachowują
+dotychczasową automatyczną walidację. Reguły async
 rejestruje się osobno i uruchamia **jawnie**. Nie przekazuj funkcji async do
 synchronicznego `isValid`.
+
+Dla pola z regułami async zapis i fokus w View nie publikują pośredniego wyniku
+samych reguł sync. Dekorator async odracza również walidację początkową.
+Jawnie uruchom `validatePropertyAsync()` lub `validateAsync()`: najpierw
+sprawdzą reguły sync i opublikują jeden łączny wynik. Podczas oczekiwania klasy,
+komunikaty i aria-invalid zachowują ostatni zakończony stan (lub pozostają
+neutralne przed pierwszym wynikiem); aria-busy może zmienić się od razu.
+Jawne `validate()` / `validateProperty()` nadal żądają walidacji wyłącznie sync.
+Usunięcie wszystkich reguł async przywraca automatyczną walidację sync przy zapisie.
 
 ```ts
 import { ViewModel, AsyncValidationError } from 'mvvm-dom';

@@ -27,8 +27,13 @@ type PropertyValidationState = {
  * `collection` bindings.
  */
 export interface IBindingContext {
+
+    /** Whether automatic sync-only validation should defer to an explicit async check. */
+    hasPropertyAsyncValidator?(name: string): boolean;
+
     /** Optional async progress support for validation presentation. */
     getPropertyAsyncValidationState?(name: string): AsyncValidationState;
+
     subscribeAsyncValidationState?(callback: (event: Event) => void): () => void;
     //Tylko dla widoku
 
@@ -499,6 +504,8 @@ export class ViewModel implements IViewModel, IBindingContext{
     /**
      * Sets a property value without raising a `property-change` event.
      * Runs registered validators first, then the change callback.
+     * Fields with async rules defer validation until an explicit async call;
+     * they never publish a partial sync-only result during a write.
      *
      * @param name Name of the property.
      * @param value New value of the property.
@@ -517,7 +524,9 @@ export class ViewModel implements IViewModel, IBindingContext{
             /**
              * Validacja
              */
-            if(this.hasPropertyValidator(name)){
+            // Async fields publish one combined result, never an intermediate
+            // sync success that would briefly mark a still-pending value valid.
+            if(this.hasPropertyValidator(name) && !this.hasPropertyAsyncValidator(name)){
                 this.validateProperty(name);
             }
 
@@ -788,7 +797,6 @@ export class ViewModel implements IViewModel, IBindingContext{
                 if (!failed) firstError = error;
                 failed = true;
             }
-
         }
         // Keep the original thrown value, including undefined, and synchronous
         // reentrancy. The registry mutation is committed before notification.
@@ -846,8 +854,8 @@ export class ViewModel implements IViewModel, IBindingContext{
 
         delete this.validators[name];
         this.invalidateAsyncValidation(name);
-
         if (this.hasPropertyBeenValidated(name)) this.resetPropertyValidationState(name);
+
     }
 
     /**
@@ -926,9 +934,13 @@ export class ViewModel implements IViewModel, IBindingContext{
     /** Whether any explicit asynchronous validation is pending. */
     public get isValidating(): boolean { return this.asyncValidation.isValidating; }
 
+    public hasPropertyAsyncValidator(name: string): boolean {
+
+        return (this.asyncValidators.get(name)?.size ?? 0) > 0;
+    }
+
     /** Registers opt-in async rules, merged in insertion order. Does not start I/O. */
     public registerPropertyAsyncValidator(name: string, validators: IAsyncViewModelValidator[]): void {
-
         if (this.disposed) throw new Error('ViewModel is disposed');
         const rules = this.asyncValidators.get(name) ?? new Set<IAsyncViewModelValidator>();
         for (const rule of validators) rules.add(rule);
@@ -941,18 +953,21 @@ export class ViewModel implements IViewModel, IBindingContext{
 
         this.asyncValidators.delete(name);
         this.resetPropertyValidationState(name);
+
     }
 
     /** Async progress/error snapshot; the last completed validation is kept separately. */
     public getPropertyAsyncValidationState(name: string): AsyncValidationState {
 
         return this.asyncValidation.state(name);
+
     }
 
     /** Subscribe to CustomEvent detail: propertyName, status, isValidating, error. */
     public subscribeAsyncValidationState(callback: (event: Event) => void): () => void {
 
         return this.asyncValidation.subscribe(callback);
+
     }
 
     /**
@@ -964,27 +979,29 @@ export class ViewModel implements IViewModel, IBindingContext{
     public validatePropertyAsync(name: string): Promise<boolean> {
 
         if (this.disposed) return Promise.resolve(false);
+
         if (!this.hasRegisteredProperty(name)) return Promise.reject(new Error(`Property is not registered: ${name}`));
 
         return this.asyncValidation.validate(name, async signal => {
-
             const value = this.getPropertyValue(name);
             const sync = [...(this.validators[name]?.validators ?? [])];
             const async = [...(this.asyncValidators.get(name) ?? [])];
 
             for (const rule of sync) {
+
                 if (signal.aborted) return { valid: false };
                 const valid = rule.isValid(value);
                 if (!valid) return { valid: false, message: rule.getMessage?.(value) };
-            }
 
+            }
             for (const rule of async) {
+
                 if (signal.aborted) return { valid: false };
                 const valid = await rule.isValid(value, signal);
                 if (signal.aborted) return { valid: false };
                 if (!valid) return { valid: false, message: rule.getMessage?.(value) };
-            }
 
+            }
             return { valid: true };
         }, (valid, message) => this.recordValidationResult(name, valid, message));
     }
@@ -1009,6 +1026,7 @@ export class ViewModel implements IViewModel, IBindingContext{
         const asyncRevisions = names.map(name => this.asyncValidation.revision(name));
         const results = await Promise.all(pending);
         const failures = results.flatMap(result => result.failure ? [result.failure] : []);
+
         if (failures.length) throw new AsyncValidationError(failures);
 
         const currentNames = new Set([...Object.keys(this.validators), ...this.asyncValidators.keys()]);

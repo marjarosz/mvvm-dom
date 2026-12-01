@@ -82,7 +82,7 @@ function registerProperty(
             typeof callback === 'function' ? callback.bind(instance) : undefined
         );
 
-        if (metadata.validatorInput) viewModel.validateProperty(propertyName);
+        if (metadata.validatorInput && !metadata.asyncValidatorInput) viewModel.validateProperty(propertyName);
     }
 
     if (metadata.asyncValidatorInput && previous !== metadata) {
@@ -173,7 +173,6 @@ export function validate(input: ValidatorInput, callback?: string) {
  * replaces inherited rules for the same registered property name.
  */
 export function validateAsync(input: AsyncValidatorInput, callback?: string) {
-
     return function <This extends IViewModel, Value>(
         value: ClassAccessorDecoratorTarget<This, Value>,
         context: ClassAccessorDecoratorContext<This, Value>
@@ -185,10 +184,9 @@ export function validateAsync(input: AsyncValidatorInput, callback?: string) {
 
         const metadata = getOrCreateReactivePropertyMetadata(context.metadata, context.name);
         metadata.asyncValidatorInput = input;
-
+        
         if (callback && !metadata.callback) metadata.callback = callback;
         return decorateReactiveAccessor(value, context);
-
     };
 }
 
@@ -240,7 +238,6 @@ export function propertyChange(callback?: string) {
  * @throws {Error} When applied to anything other than a named accessor.
  */
 export function propertyAlias(propertyName: string, callback?: string) {
-    
     return function <This extends IViewModel, Value>(
         value: ClassAccessorDecoratorTarget<This, Value>,
         context: ClassAccessorDecoratorContext<This, Value>

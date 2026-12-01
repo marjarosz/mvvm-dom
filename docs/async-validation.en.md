@@ -1,9 +1,19 @@
 # Asynchronous validation
 
 Available in the upcoming 1.1.0 release. The synchronous validator interface,
-`@validate`, property setters and `validate()` retain their existing behavior.
+`@validate` and `validate()` remain synchronous. Fields without async rules
+retain their existing automatic validation behavior.
 Async rules are registered separately and run **only on explicit request**.
 Do not pass an async function to the synchronous `isValid` interface.
+
+For a field with async rules, assignment and View focus do not publish a
+sync-only result. The async decorator also defers initial sync validation.
+Start `validatePropertyAsync()` or `validateAsync()` explicitly: they run sync
+rules first and publish a single combined result. While pending, classes,
+messages and aria-invalid retain the last completed state (or remain untouched
+before the first result); aria-busy may change immediately. Explicit calls to
+`validate()` / `validateProperty()` still request sync-only validation.
+Removing all async rules restores automatic sync validation on writes.
 
 ```ts
 import { ViewModel, AsyncValidationError } from 'mvvm-dom';

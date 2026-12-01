@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased — planned for 1.1.0
 
+- Defer automatic sync-only results for fields with async rules until explicit
+  combined validation. Writes, initial async-decorated registration and View
+  focus no longer briefly mark pending input valid. Keep the last completed
+  presentation while waiting; explicit synchronous validation remains available.
+
 - Add opt-in `data-validate-error="{aria: field, messageId: error-id}"`
   for aria-invalid, error references and async aria-busy. Preserve help-text
   references and release owned attributes on disposal. Validate once on focus

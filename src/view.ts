@@ -386,7 +386,7 @@ export class View implements IView {
                         this.disposables.addDisposable(errorObj);
                         const validateFocusCallback = () => {
                             /** Runs property validation on focus-in. */
-                            if(this._dataContext){
+                            if(this._dataContext && !this._dataContext.hasPropertyAsyncValidator?.(bindElementVE.propertyName)){
                                 this._dataContext.validateProperty(bindElementVE.propertyName);
                             }
                         };

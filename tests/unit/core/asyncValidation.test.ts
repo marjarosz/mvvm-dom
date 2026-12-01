@@ -23,6 +23,39 @@ function model() {
 
 describe('explicit asynchronous validation', () => {
 
+  it('keeps classes, messages and ARIA unchanged until the combined async result', async () => {
+
+    const vm = model(); const replies = [deferred<boolean>(), deferred<boolean>()]; let index = 0;
+    vm.registerPropertyValidator('name', [{ isValid: () => true }]);
+    vm.registerPropertyAsyncValidator('name', [{ isValid: () => replies[index++].promise, getMessage: () => 'Taken' }]);
+    const { host } = mounted('<input data-bind="{value: name, mode: twoWay, triggerType: input}" data-validate-error="{class: name, errorClass: invalid, noErrorClass: ok} {aria: name}"><span data-validate-error="{message: name}"></span>', vm);
+    const input = host.querySelector('input')!;
+    const changes = vi.fn(); vm.subscribeValidationState(changes);
+    input.dispatchEvent(new Event('focusin'));
+    input.value = 'anna'; input.dispatchEvent(new Event('input'));
+    const first = vm.validatePropertyAsync('name');
+    expect(input.className).toBe('');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(changes).not.toHaveBeenCalled();
+    replies[0].resolve(false); await first;
+    expect(input.className).toBe('invalid');
+    vm.setPropertyValueAndNotify('name', 'river');
+    input.dispatchEvent(new Event('focusin'));
+    const second = vm.validatePropertyAsync('name');
+    expect(input.className).toBe('invalid');
+    expect(host.querySelector('span')!.innerText).toBe('Taken');
+    expect(changes).toHaveBeenCalledTimes(1);
+    replies[1].resolve(true); await second;
+    expect(input.className).toBe('ok');
+    expect(host.querySelector('span')!.innerText).toBe('');
+    expect(changes).toHaveBeenCalledTimes(2);
+    vm.unregisterPropertyAsyncValidator('name');
+    vm.setPropertyValue('name', 'sync');
+    expect(input.className).toBe('ok');
+    expect(changes).toHaveBeenCalledTimes(3);
+
+  });
+
   it('keeps sync writes and validate synchronous and does not start async work', () => {
 
     const vm = model(); const rule = vi.fn(async () => true);
@@ -40,7 +73,6 @@ describe('explicit asynchronous validation', () => {
     vm.setPropertyValidationState('name', false, 'Previous');
     vm.subscribeAsyncValidationState(event => states.push((event as CustomEvent).detail.status));
     vm.registerPropertyAsyncValidator('name', [{ isValid: () => check.promise }]);
-
     const result = vm.validatePropertyAsync('name');
     expect(vm.isValidating).toBe(true);
     expect(vm.getPropertyAsyncValidationState('name')).toEqual({ status: 'pending', isValidating: true });
@@ -62,7 +94,6 @@ describe('explicit asynchronous validation', () => {
     expect(remote).not.toHaveBeenCalled();
     expect(vm.getPropertyValidationMessage('name')).toBe('Required');
     vm.unregisterPropertyValidator('name');
-
     const later = vi.fn(async () => true);
     vm.registerPropertyAsyncValidator('name', [{ isValid: later }]);
     expect(await vm.validatePropertyAsync('name')).toBe(false);
@@ -75,9 +106,7 @@ describe('explicit asynchronous validation', () => {
 
     const vm = model(); const old = deferred<boolean>(); let signal!: AbortSignal;
     vm.registerPropertyAsyncValidator('name', [{ isValid: (value, s) => { signal = s; return value === 'Anna' ? old.promise : true; } }]);
-
     const first = vm.validatePropertyAsync('name'); const oldSignal = signal;
-
     vm.setPropertyValueFromView('name', 'Ola');
     expect(oldSignal.aborted).toBe(true);
     expect(await first).toBe(false);
@@ -173,7 +202,6 @@ describe('explicit asynchronous validation', () => {
     expect(await pending).toBe(false);
 
   });
-
 
   it('does not approve a form when an already checked property starts a new check', async () => {
 
