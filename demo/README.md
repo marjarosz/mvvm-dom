@@ -26,6 +26,7 @@ example. Native `dragstart` supplies DataTransfer; the library handles drop.
 | value, checked, readonly, radio, options, selectedValues | Form controls |
 | disabled, validation messages/classes, asynchronous commands | Workspace, commands, validation |
 | @validateAsync, pending state, cancellation, execution errors, validateAsync | Async username form in Validation (upcoming 1.1.0) |
+| aria validation binding, aria-invalid, linked error text, aria-busy | Async username form; preserves its help description |
 | text, interpolate, innerHTML strings and child views | Text & conditional views |
 | if, display, visibility, class, style, attribute | Text, workspace, converters, lab |
 | collection, nested paths, parent scope, parameterized commands | Collections and workspace |

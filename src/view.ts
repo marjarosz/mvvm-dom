@@ -173,6 +173,12 @@ export class View implements IView {
                 context.subscribeValidationState(this.validationStateChangeCallback);
                 this.disposables.add(() => context.unsubscribeValidationReset(this.validationResetCallback));
                 context.subscribeValidationReset(this.validationResetCallback);
+                const stopAsync = context.subscribeAsyncValidationState?.(event => {
+                    if (this.disposed) return;
+                    const { propertyName, isValidating } = (event as CustomEvent<{ propertyName: string; isValidating: boolean }>).detail;
+                    for (const binding of this.errors[propertyName] ?? []) binding.setValidating?.(isValidating);
+                });
+                if (stopAsync) this.disposables.add(stopAsync);
             }
 
             this.prepareStructuralBindings(importedNode);
@@ -370,6 +376,7 @@ export class View implements IView {
             if(bindsVE){
 
                 const veArray = this.readBindings(bindsVE, 'data-validate-error');
+                const focusProperties = new Set<string>();
 
                 for(const bindElementVE of veArray){
 
@@ -384,11 +391,11 @@ export class View implements IView {
                             }
                         };
 
-                        this.disposables.add(() => {
-                            ve.removeEventListener('focusin', validateFocusCallback);
-                        });
-
-                        ve.addEventListener('focusin', validateFocusCallback);
+                        if (!focusProperties.has(bindElementVE.propertyName)) {
+                            focusProperties.add(bindElementVE.propertyName);
+                            this.disposables.add(() => ve.removeEventListener('focusin', validateFocusCallback));
+                            ve.addEventListener('focusin', validateFocusCallback);
+                        }
 
                         if(bindElementVE.propertyName in this.errors){
                             this.errors[bindElementVE.propertyName].push(errorObj);
@@ -400,6 +407,8 @@ export class View implements IView {
 
                         if (state?.validated) errorObj.setValid(state.isValid, state.message);
                         else if (state) errorObj.reset();
+                        const asyncState = this._dataContext?.getPropertyAsyncValidationState?.(bindElementVE.propertyName);
+                        if (asyncState) errorObj.setValidating?.(asyncState.isValidating);
                     }
                 }
             }

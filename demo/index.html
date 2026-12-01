@@ -245,15 +245,14 @@
             <p class="hint">Local simulation · no network requests · nothing is saved.</p>
         </div>
         <template id="asyncValidTpl">
-            <form class="async-validation-demo" data-command="{submit: submitAsync}"
-                  data-bind="{attribute: checking, attributeName: aria-busy}">
+            <form class="async-validation-demo" data-command="{submit: submitAsync}">
                 <div>
                     <label for="async-username">Username</label>
                     <input id="async-username" autocomplete="off" spellcheck="false"
-                           aria-describedby="async-username-help async-username-error"
+                           aria-describedby="async-username-help"
                            data-bind="{value: username, mode: twoWay, triggerType: input}"
                            data-command="{input: checkUsername}"
-                           data-validate-error="{class: username, errorClass: invalid, noErrorClass: ok}">
+                           data-validate-error="{class: username, errorClass: invalid, noErrorClass: ok} {aria: username, messageId: async-username-error}">
                     <small id="async-username-help">3–20 characters. Letters, numbers, _ and -.</small>
                     <small id="async-username-error" data-validate-error="{message: username}"></small>
                     <div class="row async-validation-actions">

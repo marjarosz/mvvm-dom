@@ -93,6 +93,42 @@ w `@validate`, a nie callback zakończenia walidacji async.
 
 ## API i cykl życia
 
+### Dostępne komunikaty pola
+
+```html
+<label for="username">Nazwa użytkownika</label>
+<input id="username" aria-describedby="username-help"
+       data-bind="{value: username, mode: twoWay, triggerType: input}"
+       data-validate-error="{aria: username, messageId: username-error}">
+<small id="username-help">Wpisz co najmniej trzy znaki.</small>
+<span id="username-error" data-validate-error="{message: username}"></span>
+```
+
+Opcjonalny binding `aria` działa z wynikami sync i async. Błąd danych ustawia
+`aria-invalid="true"` i dodaje `messageId` do `aria-describedby` oraz
+`aria-errormessage`. Poprawny wynik ustawia `aria-invalid="false"` i usuwa własne
+powiązania błędu. Reset przywraca pierwotne atrybuty poprawności. Istniejące
+odwołania do tekstów pomocniczych pozostają. Bez `messageId` binding pokazuje
+sam stan. Stosuj jeden binding ARIA na pole i unikalne ID komunikatów w całym
+dokumencie, również w powtarzanych szablonach. Binding nie tworzy ani nie ukrywa
+elementu z komunikatem.
+
+Jeśli kontekst udostępnia opcjonalne metody stanu async, pole otrzymuje także
+`aria-busy`, również przy montowaniu nowego widoku podczas oczekiwania.
+Oczekiwanie i błąd wykonania zachowują ostatni zakończony wynik poprawności.
+Zwolnienie widoku przywraca własne atrybuty skalarne, o ile nie zmienił ich
+zewnętrzny kod, i usuwa tylko dodane przez binding tokeny opisu. Nie steruj
+jednocześnie tymi samymi atrybutami skalarnymi innym bindingiem. Konteksty
+kolekcji bez metod async nie przekazują automatycznie stanu oczekiwania.
+
+Etykiety, widoczne komunikaty i ogłoszenia pozostają po stronie aplikacji.
+Demo ma osobny obszar `role="status"`; binding nie przenosi fokusu i nie dodaje
+automatycznie alertów. Kontrakt opiera się na
+[semantyce komunikatów WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#aria-errormessage).
+Aplikację należy sprawdzić z docelowymi technologiami asystującymi.
+
+### Metody
+
 | Element | Zachowanie |
 | --- | --- |
 | `registerPropertyAsyncValidator(name, rules)` | Łączy reguły w kolejności rejestracji, deduplikuje po tożsamości. Nie uruchamia walidacji. |

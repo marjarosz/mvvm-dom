@@ -623,7 +623,11 @@ are exported from `mvvm-dom`. ViewModel exposes `registerPropertyAsyncValidator`
 `unregisterPropertyAsyncValidator`, `validatePropertyAsync`, `validateAsync`,
 `getPropertyAsyncValidationState`, `subscribeAsyncValidationState` and the
 `isValidating` getter. See the [complete contract and signatures](async-validation.en.md).
-The `IBindingContext` contract and synchronous validation remain unchanged.
+`IBindingContext` adds optional async state query/subscription methods for
+validation presentation; synchronous validation remains unchanged.
+`IValidationErrorBinding.setValidating?(isValidating: boolean)` is an optional
+progress hook. Factory type `aria` supports `messageId` and manages field
+validity, error references and busy state; see the guide linked above.
 
 ## compositeDisposable
 

@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased — planned for 1.1.0
 
+- Add opt-in `data-validate-error="{aria: field, messageId: error-id}"`
+  for aria-invalid, error references and async aria-busy. Preserve help-text
+  references and release owned attributes on disposal. Validate once on focus
+  when multiple error bindings share the same element and property.
+
 - Add opt-in asynchronous property validators with AbortSignal, explicit
   `validatePropertyAsync` / `validateAsync`, per-field progress snapshots and
   model-wide `isValidating`. Preserve synchronous validation APIs.

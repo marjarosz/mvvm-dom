@@ -627,7 +627,11 @@ są eksportowane z `mvvm-dom`. ViewModel udostępnia `registerPropertyAsyncValid
 `unregisterPropertyAsyncValidator`, `validatePropertyAsync`, `validateAsync`,
 `getPropertyAsyncValidationState`, `subscribeAsyncValidationState` i getter
 `isValidating`. Zobacz [pełny kontrakt i sygnatury](async-validation.md).
-Kontrakt `IBindingContext` i walidacja synchroniczna pozostają bez zmian.
+`IBindingContext` dodaje opcjonalny odczyt/subskrypcję stanu async dla
+prezentacji walidacji; walidacja synchroniczna pozostaje bez zmian.
+`IValidationErrorBinding.setValidating?(isValidating: boolean)` to opcjonalna
+obsługa postępu. Typ fabryki `aria` przyjmuje `messageId` i steruje poprawnością,
+powiązaniem komunikatów oraz stanem oczekiwania pola; szczegóły w przewodniku powyżej.
 
 ## compositeDisposable
 

@@ -16,12 +16,18 @@ test('async validation distinguishes invalid names, service failures and a succe
     await input.fill('anna');
     await expect(status).toHaveText('invalid');
     await expect(host.locator('#async-username-error')).toHaveText('This username is already taken.');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAttribute('aria-errormessage', 'async-username-error');
+    await expect(input).toHaveAccessibleDescription(/This username is already taken/);
     await input.fill('offline');
     await expect(status).toHaveText('error');
     await expect(host.locator('.async-service-error')).toContainText('service is unavailable');
     await expect(host.locator('#async-username-error')).toBeEmpty();
     await input.fill('river');
     await expect(status).toHaveText('valid');
+    await expect(input).toHaveAttribute('aria-invalid', 'false');
+    await expect(input).toHaveAttribute('aria-describedby', 'async-username-help');
+    await expect(input).not.toHaveAttribute('aria-errormessage');
     await expect(host.locator('.async-service-error')).toBeEmpty();
     await host.getByRole('button', { name: 'Validate account' }).click();
     await expect(host.locator('.async-submission')).toContainText('Account “river” validated');
@@ -34,6 +40,7 @@ test('editing while pending replaces the request and keeps the current name', as
     const input = host.getByLabel('Username', { exact: true });
     await input.fill('anna');
     await expect(host.locator('.chip')).toHaveText('pending');
+    await expect(input).toHaveAttribute('aria-busy', 'true');
     await expect(host.getByRole('button', { name: 'Validate account' })).toBeDisabled();
     await expect(input).toBeEnabled();
     await input.fill('river');
@@ -43,6 +50,7 @@ test('editing while pending replaces the request and keeps the current name', as
     await expect(host.locator('.async-validation-feedback')).toContainText('“river” is available.');
     await expect(host.locator('#async-username-error')).toBeEmpty();
     await expect(host.getByRole('button', { name: 'Validate account' })).toBeEnabled();
+    await expect(input).toHaveAttribute('aria-busy', 'false');
 
 });
 

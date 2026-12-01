@@ -93,6 +93,41 @@ semantics as `@validate`; it is not an async completion callback.
 
 ## API and lifecycle contract
 
+### Accessible field feedback
+
+```html
+<label for="username">Username</label>
+<input id="username" aria-describedby="username-help"
+       data-bind="{value: username, mode: twoWay, triggerType: input}"
+       data-validate-error="{aria: username, messageId: username-error}">
+<small id="username-help">Choose at least three characters.</small>
+<span id="username-error" data-validate-error="{message: username}"></span>
+```
+
+The optional `aria` binding works with sync and async results. Invalid sets
+`aria-invalid="true"` and adds `messageId` to `aria-describedby` and
+`aria-errormessage`. Valid sets `aria-invalid="false"` and removes its error
+references. Reset restores the original validity attributes. Existing help
+references are retained. Omit `messageId` to expose validity alone. Use one
+ARIA binding per field; provide a unique message ID in the document, including
+repeated templates. The binding does not create or hide message elements.
+
+For contexts exposing the optional async state methods, the binding also sets
+`aria-busy` while validation is pending, including when mounting a new view.
+Pending and execution errors preserve the last completed validity result.
+View disposal restores owned scalar attributes unless externally changed and
+removes only description tokens added by the binding. Do not simultaneously
+bind the same scalar ARIA attributes with another binding. Async progress is
+not automatically forwarded by collection scopes that lack these methods.
+
+Labels, visible error messages and live announcements remain under application
+control. The demo uses a separate `role="status"` region; this binding does not
+move focus or automatically add alert roles. Follow
+[WAI-ARIA error message semantics](https://www.w3.org/TR/wai-aria-1.2/#aria-errormessage)
+and test your application with its target assistive technologies.
+
+### Methods
+
 | Member | Behavior |
 | --- | --- |
 | `registerPropertyAsyncValidator(name, rules)` | Merges rule objects in registration order, deduplicating by identity; does not start validation. |

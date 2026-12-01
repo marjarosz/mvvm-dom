@@ -34,6 +34,9 @@ export interface IValidationErrorBinding {
      */
     setValid(isValid: boolean, message?: string):void;
 
+    /** Optional async progress presentation; does not replace validity. */
+    setValidating?(isValidating: boolean): void;
+
     /** Clears the validation presentation (error state removed). */
     reset():void;
 }
