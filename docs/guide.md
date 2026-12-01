@@ -691,6 +691,11 @@ Obsługuje inputy, textarea oraz input typu file.
 <input type="file" data-bind="{value: files, mode: oneWayToSource}">
 ```
 
+Opcjonalne `debounce: 400` opóźnia walidację async o 400 ms od ostatniej edycji,
+osobno dla każdego pola. Nie opóźnia zapisu modelu ani walidatorów sync.
+Przy `input` z regułami async zalecamy 300–500 ms; domyślna wartość to 0.
+Anulowanie i zapis formularza opisuje [walidacja async](async-validation.md).
+
 `triggerType`:
 
 - `input` nasłuchuje na bieżąco;

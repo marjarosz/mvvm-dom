@@ -250,10 +250,9 @@
                     <label for="async-username">Username</label>
                     <input id="async-username" autocomplete="off" spellcheck="false"
                            aria-describedby="async-username-help"
-                           data-bind="{value: username, mode: twoWay, triggerType: input}"
-                           data-command="{input: checkUsername}"
+                           data-bind="{value: username, mode: twoWay, triggerType: input, debounce: 400}"
                            data-validate-error="{class: username, errorClass: invalid, noErrorClass: ok} {aria: username, messageId: async-username-error}">
-                    <small id="async-username-help">3–20 characters. Letters, numbers, _ and -.</small>
+                    <small id="async-username-help">3–20 characters. Letters, numbers, _ and -. Availability is checked after a 400 ms pause in typing.</small>
                     <small id="async-username-error" data-validate-error="{message: username}"></small>
                     <div class="row async-validation-actions">
                         <button type="button" data-command="{click: checkUsername}">Check again</button>

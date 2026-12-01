@@ -623,6 +623,8 @@ are exported from `mvvm-dom`. ViewModel exposes `registerPropertyAsyncValidator`
 `unregisterPropertyAsyncValidator`, `validatePropertyAsync`, `validateAsync`,
 `getPropertyAsyncValidationState`, `subscribeAsyncValidationState` and the
 `isValidating` getter. See the [complete contract and signatures](async-validation.en.md).
+Binding edits automatically run combined validation. `debounce` on each binding
+delays only async rules (default 0); explicit validation bypasses the delay.
 `IBindingContext` adds optional async state query/subscription methods for
 validation presentation; synchronous validation remains unchanged.
 `IValidationErrorBinding.setValidating?(isValidating: boolean)` is an optional

@@ -713,6 +713,11 @@ Handles inputs, textareas and file inputs.
 <input type="file" data-bind="{value: files, mode: oneWayToSource}">
 ```
 
+Optional `debounce: 400` delays async validation by 400 ms after the last edit,
+independently for each field. It does not delay model writes or sync validators.
+For `input` with async rules we recommend 300–500 ms; the default is 0.
+See [async validation](async-validation.en.md) for cancellation and submission.
+
 `triggerType`:
 
 - `input` listens continuously;

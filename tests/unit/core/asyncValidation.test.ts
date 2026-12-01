@@ -6,25 +6,20 @@ import { own } from '../helpers/resources';
 import { mounted } from '../helpers/views';
 
 function deferred<T>() {
-
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
   const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
   return { promise, resolve, reject };
-
 }
 function model() {
-
   const vm = own(new ViewModel());
   vm.registerProperty('name', 'Anna');
   return vm;
-
 }
 
 describe('explicit asynchronous validation', () => {
 
   it('keeps classes, messages and ARIA unchanged until the combined async result', async () => {
-
     const vm = model(); const replies = [deferred<boolean>(), deferred<boolean>()]; let index = 0;
     vm.registerPropertyValidator('name', [{ isValid: () => true }]);
     vm.registerPropertyAsyncValidator('name', [{ isValid: () => replies[index++].promise, getMessage: () => 'Taken' }]);
@@ -33,11 +28,11 @@ describe('explicit asynchronous validation', () => {
     const changes = vi.fn(); vm.subscribeValidationState(changes);
     input.dispatchEvent(new Event('focusin'));
     input.value = 'anna'; input.dispatchEvent(new Event('input'));
-    const first = vm.validatePropertyAsync('name');
     expect(input.className).toBe('');
     expect(input.hasAttribute('aria-invalid')).toBe(false);
     expect(changes).not.toHaveBeenCalled();
-    replies[0].resolve(false); await first;
+    replies[0].resolve(false);
+    await vi.waitFor(() => expect(vm.isValidating).toBe(false));
     expect(input.className).toBe('invalid');
     vm.setPropertyValueAndNotify('name', 'river');
     input.dispatchEvent(new Event('focusin'));
@@ -115,7 +110,7 @@ describe('explicit asynchronous validation', () => {
     await Promise.resolve(); await Promise.resolve();
     expect(vm.getPropertyAsyncValidationState('name').status).toBe('valid');
     expect(vm.isPropertyValid('name')).toBe(true);
-
+    
   });
 
   it.each(['reset', 'remove', 'replace', 'rules', 'removeRules', 'syncRules', 'manual', 'sync', 'dispose'])(
@@ -138,7 +133,6 @@ describe('explicit asynchronous validation', () => {
         case 'dispose': vm.dispose(); vm.dispose(); break;
 
       }
-
       expect(signal.aborted).toBe(true);
       expect(await pending).toBe(false);
       expect(vm.isValidating).toBe(false);

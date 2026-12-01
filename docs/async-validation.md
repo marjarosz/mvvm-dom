@@ -3,13 +3,14 @@
 Funkcja przygotowywana do 1.1.0. Dotychczasowy interfejs walidatora, dekorator
 `@validate` i `validate()` pozostają synchroniczne. Pola bez reguł async zachowują
 dotychczasową automatyczną walidację. Reguły async
-rejestruje się osobno i uruchamia **jawnie**. Nie przekazuj funkcji async do
+rejestruje się osobno; uruchamiają się automatycznie po zmianie wartości przez
+binding dwukierunkowy lub na jawne żądanie. Nie przekazuj funkcji async do
 synchronicznego `isValid`.
 
 Dla pola z regułami async zapis i fokus w View nie publikują pośredniego wyniku
 samych reguł sync. Dekorator async odracza również walidację początkową.
-Jawnie uruchom `validatePropertyAsync()` lub `validateAsync()`: najpierw
-sprawdzą reguły sync i opublikują jeden łączny wynik. Podczas oczekiwania klasy,
+Edycja przez binding oraz jawne `validatePropertyAsync()` lub `validateAsync()`
+najpierw sprawdzają reguły sync i publikują jeden łączny wynik. Podczas oczekiwania klasy,
 komunikaty i aria-invalid zachowują ostatni zakończony stan (lub pozostają
 neutralne przed pierwszym wynikiem); aria-busy może zmienić się od razu.
 Jawne `validate()` / `validateProperty()` nadal żądają walidacji wyłącznie sync.
@@ -63,9 +64,36 @@ Wyniki działają z istniejącymi bindingami:
 <span role="status" data-bind="{text: requestError}"></span>
 ```
 
-Sprawdzanie przy blur/input wymaga wywołania `validatePropertyAsync('username')`
-z komendy aplikacji i obsługi odrzucenia Promise. Debounce nie jest wbudowany.
-Reguły async rejestruje `@validateAsync`; `@validate` pozostaje synchroniczne.
+### Debounce osobno dla każdego pola
+
+Przy `input` i walidatorach async **zalecamy debounce 300–500 ms**, aby użytkownik
+mógł spokojnie wpisywać tekst i ograniczyć liczbę zapytań. Aplikacja dobiera
+opóźnienie osobno dla każdego bindingu; domyślnie biblioteka go nie narzuca:
+
+```html
+<input data-bind="{value: username, mode: twoWay, triggerType: input, debounce: 400}">
+```
+
+Model i reguły sync aktualizują się od razu. Niepoprawny wynik sync publikuje
+błąd bez czekania i blokuje reguły async. W przeciwnym razie async startuje po
+ustawionym czasie bez kolejnej zmiany; sam sukces sync nie oznacza poprawności
+pola. Kolejna zmiana restartuje licznik i anuluje poprzednie żądanie.
+Różne właściwości mają niezależne liczniki; bindingi tej samej właściwości
+współdzielą walidację, a ostatnia edycja ma pierwszeństwo.
+
+Brak `debounce` lub `0` oznacza brak opóźnienia. Wartość musi być skończoną,
+nieujemną liczbą milisekund, maksymalnie 2147483647. `triggerType: change`
+sprawdza przy zatwierdzeniu zmiany (dla tekstu zwykle po opuszczeniu pola),
+a `input` przy edycji. Dodatkowa komenda zdarzenia nie jest potrzebna.
+Programowe przypisanie nadal anuluje oczekiwanie bez uruchamiania I/O.
+
+`pending`, `isValidating` i `aria-busy` obejmują również czas debounce.
+Jawne `validatePropertyAsync()` i `validateAsync()` zastępują zaplanowane
+sprawdzenie i działają bez opóźnienia. Reset, zmiana reguł, dispose modelu
+i zwolnienie widoku, z którego pochodzi edycja, anulują jego oczekującą pracę.
+Błędy wykonania automatycznej walidacji są dostępne w stanie async (`error`);
+subskrybuj go, aby je pokazać. Jawne wywołania nadal odrzucają Promise i wymagają
+obsługi błędu. Reguły async rejestruje `@validateAsync`; `@validate` pozostaje synchroniczne.
 
 ## Dekorator
 

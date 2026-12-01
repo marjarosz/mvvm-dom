@@ -27,22 +27,26 @@ describe('@validateAsync', () => {
 
     const remote = vi.fn(async () => true);
     const factory = vi.fn(() => ({ isValid: remote }));
+
     class First extends ViewModel {
       @validateAsync(factory) @validate({ isValid: value => value !== '' })
       @propertyChange() @propertyAlias('canonical') accessor name = '';
     }
+
     class Last extends ViewModel {
       @propertyAlias('canonical') @propertyChange()
       @validate({ isValid: value => value !== '' }) @validateAsync(factory) accessor name = '';
     }
+
     const vm = own(order === 'async-first' ? new First() : new Last());
     expect(factory).toHaveBeenCalledTimes(1);
     expect(await vm.validateAsync()).toBe(false);
     expect(remote).not.toHaveBeenCalled();
     vm.setPropertyValueFromView('canonical', 'ok');
     expect(vm.name).toBe('ok');
+    expect(remote).toHaveBeenCalledTimes(1); // Automatic binding validation.
     expect(await vm.validateAsync()).toBe(true);
-    expect(remote).toHaveBeenCalledTimes(1);
+    expect(remote).toHaveBeenCalledTimes(2); // Explicit calls revalidate immediately.
 
   });
 
@@ -54,9 +58,11 @@ describe('@validateAsync', () => {
       return { isValid: async () => { calls.push(++checks); return true; } };
     });
     const last = vi.fn(async () => false);
+
     class Model extends ViewModel {
       @validateAsync([factory, { isValid: last }]) accessor name = 'x';
     }
+
     const a = own(new Model()), b = own(new Model());
     expect(factory).toHaveBeenCalledTimes(2);
     await a.validateAsync(); await a.validateAsync(); await b.validateAsync();

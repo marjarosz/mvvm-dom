@@ -4,7 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased — planned for 1.1.0
 
-- Defer automatic sync-only results for fields with async rules until explicit
+- Automatically validate async fields on binding edits, with optional per-binding
+  `debounce` in milliseconds (default 0). Sync checks and model writes remain
+  immediate; explicit validation bypasses delays. Cancel timers and requests on
+  replacement, reset and disposal. Demonstrate a 400 ms delay in the demo.
+- Defer automatic sync-only success for fields with async rules until
   combined validation. Writes, initial async-decorated registration and View
   focus no longer briefly mark pending input valid. Keep the last completed
   presentation while waiting; explicit synchronous validation remains available.
@@ -22,7 +26,7 @@ All notable changes to this project are documented in this file.
 - Separate invalid input from execution failures; form validation waits for all
   fields and reports original causes in `AsyncValidationError`.
 - Add lifecycle, race-condition and shared-view regression tests, plus Polish
-  and English usage documentation. No built-in debounce.
+  and English usage documentation, including recommended per-field debounce.
 - Add `@validateAsync` for reactive accessors, including validator factories,
   arrays, aliases, stacked sync validation and derived declaration overrides.
 

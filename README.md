@@ -151,7 +151,7 @@ Considering items are exploratory. No release dates are committed.
 | Async validation | Implemented for upcoming 1.1.0 | Explicit async validation, pending state, cancellation and execution errors; see the guide above |
 | Accessible validation feedback | Implemented for upcoming 1.1.0 | Opt-in ARIA validation binding, linked error descriptions and async busy state |
 | Batched notifications | Planned | Fewer repeated DOM updates during related model changes |
-| One-time bindings and debounced input | Planned | More control over when values propagate |
+| One-time bindings and delayed value propagation | Planned | More control over when values propagate; async validation debounce is already included in 1.1.0 |
 | Declarative sub-views / components | Planned | Compose views with their own models and parameters |
 | Keyed reconciliation for large collections | Planned | Retain row identity across replacement data and improve matching performance |
 | Routing companion package | Planned | Navigation built on the view-composition API |

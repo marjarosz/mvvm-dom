@@ -3,12 +3,13 @@
 Available in the upcoming 1.1.0 release. The synchronous validator interface,
 `@validate` and `validate()` remain synchronous. Fields without async rules
 retain their existing automatic validation behavior.
-Async rules are registered separately and run **only on explicit request**.
+Async rules are registered separately and run automatically on changed values
+from two-way bindings, or on explicit request.
 Do not pass an async function to the synchronous `isValid` interface.
 
 For a field with async rules, assignment and View focus do not publish a
 sync-only result. The async decorator also defers initial sync validation.
-Start `validatePropertyAsync()` or `validateAsync()` explicitly: they run sync
+Binding edits and explicit `validatePropertyAsync()` / `validateAsync()` run sync
 rules first and publish a single combined result. While pending, classes,
 messages and aria-invalid retain the last completed state (or remain untouched
 before the first result); aria-busy may change immediately. Explicit calls to
@@ -63,9 +64,36 @@ Existing bindings display completed validation results:
 <span role="status" data-bind="{text: requestError}"></span>
 ```
 
-To check on blur/input, call `validatePropertyAsync('username')` from your
-application's event command and handle its rejection. Debouncing is not built
-in. Use `@validateAsync` for async rules; `@validate` remains synchronous.
+### Per-field debounce
+
+For `input` with async validators, **we recommend 300–500 ms of debounce** so
+users can finish typing and avoid unnecessary requests. The application chooses
+the delay independently for each binding; no delay is imposed by default:
+
+```html
+<input data-bind="{value: username, mode: twoWay, triggerType: input, debounce: 400}">
+```
+
+Model updates and sync checks are immediate. If a sync rule fails, its error is
+published without waiting and async rules do not run. Otherwise async rules
+start after the configured quiet period; sync success alone never marks the
+field valid. A changed value restarts the timer and aborts an older request.
+Separate properties have independent timers; bindings of the same property
+share its validation run, with the latest edit taking precedence.
+
+Omitting `debounce` or setting `0` starts async checks without delay. The value
+must be a finite non-negative number of milliseconds, at most 2147483647.
+`triggerType: change` checks when the field commits its change (usually on blur
+for text inputs); `input` checks on edits. No event command is needed. Programmatic
+assignments still invalidate pending checks without starting I/O.
+
+`pending`, `isValidating` and `aria-busy` include the debounce interval.
+`validatePropertyAsync()` and `validateAsync()` cancel any scheduled check and
+validate immediately. Reset, rule changes, model disposal and disposal of the
+originating view cancel its pending work. Automatic execution failures are
+reported by async state (`error`); subscribe to display them. Explicit calls
+still reject and must be caught. Use `@validateAsync` for async rules;
+`@validate` remains synchronous.
 
 ## Decorator
 

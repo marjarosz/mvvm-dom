@@ -22,17 +22,18 @@ export class AsyncValidationError extends Error {
     readonly errors: readonly { propertyName: string; error: unknown }[];
 
     constructor(errors: { propertyName: string; error: unknown }[]) {
-
         super('Asynchronous validation failed');
         this.name = 'AsyncValidationError';
         this.errors = Object.freeze(errors.map(error => Object.freeze({ ...error })));
     }
+
 }
 
 interface Run {
 
     controller: AbortController;
     cancel: () => void;
+
 }
 
 /** Internal lifecycle coordinator; deliberately independent of DOM bindings. */
@@ -53,18 +54,24 @@ export class AsyncValidationController {
     get isValidating(): boolean { return this.runs.size > 0; }
 
     state(name: string): AsyncValidationState {
+
         return { ...(this.states.get(name) ?? { status: 'idle', isValidating: false }) };
+
     }
 
     subscribe(callback: (event: Event) => void): () => void {
+
         const target = this.events;
         target.addEventListener('async-validation-change', callback);
         return () => target.removeEventListener('async-validation-change', callback);
+
     }
 
     private publish(name: string, state: AsyncValidationState): void {
+
         this.states.set(name, state);
         this.events.dispatchEvent(new CustomEvent('async-validation-change', { detail: { propertyName: name, ...state } }));
+
     }
 
     invalidate(name: string): void {
@@ -73,7 +80,6 @@ export class AsyncValidationController {
         const run = this.runs.get(name);
         this.runs.delete(name);
         const hadState = this.states.delete(name);
-
         // Resolve cancellation even when the rule ignores AbortSignal forever.
         run?.cancel();
         run?.controller.abort();
@@ -83,45 +89,44 @@ export class AsyncValidationController {
             this.events.dispatchEvent(new CustomEvent('async-validation-change', {
                 detail: { propertyName: name, status: 'idle', isValidating: false }
             }));
-
         }
     }
 
     async validate(name: string, evaluate: (signal: AbortSignal) => Promise<{ valid: boolean; message?: string }>,
-        commit: (valid: boolean, message?: string) => void): Promise<boolean> {
+        commit: (valid: boolean, message?: string) => void, ownerSignal?: AbortSignal): Promise<boolean> {
 
-        if (this.disposed) return false;
+        if (this.disposed || ownerSignal?.aborted) return false;
 
         this.invalidate(name);
-        if (this.disposed) return false;
+        if (this.disposed || ownerSignal?.aborted) return false;
 
         // An invalidation listener may already have started a replacement run.
         if (this.runs.has(name)) return false;
-
         let cancel!: () => void;
         const cancelled = new Promise<undefined>(resolve => { cancel = () => resolve(undefined); });
         const run: Run = { controller: new AbortController(), cancel };
-       
+
         this.runs.set(name, run);
+
+        const abort = () => {
+            if (this.runs.get(name) === run) this.invalidate(name);
+        };
+
+        ownerSignal?.addEventListener('abort', abort, { once: true });
         this.publish(name, { status: 'pending', isValidating: true });
-
         const current = () => !this.disposed && this.runs.get(name) === run;
-
-        if (!current()) return false;
 
         try {
 
+            if (!current()) return false;
             const result = await Promise.race([evaluate(run.controller.signal), cancelled]);
             if (!current() || !result) return false;
             commit(result.valid, result.message);
-
             // commit may synchronously reset, dispose or start another validation.
             if (!current()) return false;
-
             this.runs.delete(name);
             const state: AsyncValidationState = { status: result.valid ? 'valid' : 'invalid', isValidating: false };
             this.publish(name, state);
-            
             return this.states.get(name) === state && !this.disposed && result.valid;
 
         } catch (error) {
@@ -131,14 +136,20 @@ export class AsyncValidationController {
             this.publish(name, { status: 'error', isValidating: false, error });
             throw error;
 
+        } finally {
+
+            ownerSignal?.removeEventListener('abort', abort);
+
         }
     }
 
     dispose(): void {
+
         this.disposed = true;
         this.events = new EventTarget();
         for (const name of [...this.runs.keys()]) this.invalidate(name);
         this.states.clear();
         this.revisions.clear();
+        
     }
 }

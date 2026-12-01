@@ -9,10 +9,13 @@ import { type IValidationStateChangeEventTarget, type IValidationStateResetEvent
  * Snapshot of the validation state recorded for a ViewModel property.
  */
 type PropertyValidationState = {
+
     /** Whether the recorded value passed validation. */
     isValid: boolean;
+
     /** Error message present when `isValid` is `false`. */
     message?: string;
+
     /** Whether the property has been validated at least once. */
     validated: boolean;
 }
@@ -27,8 +30,7 @@ type PropertyValidationState = {
  * `collection` bindings.
  */
 export interface IBindingContext {
-
-    /** Whether automatic sync-only validation should defer to an explicit async check. */
+    /** Whether sync-only success should defer to combined async validation. */
     hasPropertyAsyncValidator?(name: string): boolean;
 
     /** Optional async progress support for validation presentation. */
@@ -64,9 +66,11 @@ export interface IBindingContext {
      *
      * @param name Name of the property.
      * @param value New value read from the DOM.
+     * @param debounce Delay in milliseconds before async rules; sync checks run immediately.
+     * @param signal Cancels this edit's validation when its view is disposed.
      * @throws {Error} When the property is not registered.
      */
-    setPropertyValueFromView?(name: string, value: unknown): void;
+    setPropertyValueFromView?(name: string, value: unknown, debounce?: number, signal?: AbortSignal): void;
 
     /**
      * Subscribes to `property-change` events.
@@ -400,6 +404,7 @@ export class ViewModelDisposalError extends Error {
     readonly errors: readonly unknown[];
 
     constructor(errors: unknown[]) {
+
         super('ViewModel disposal notifications failed');
         this.name = 'ViewModelDisposalError';
         this.errors = Object.freeze([...errors]);
@@ -553,6 +558,7 @@ export class ViewModel implements IViewModel, IBindingContext{
      *   state. Disposed models and removed/re-registered properties are skipped.
      */
     public setPropertyValueAndNotify(name: string, value: unknown, callbackExecute: boolean = false){
+
         this.writeAndNotify(name, value, callbackExecute, false);
     }
 
@@ -567,17 +573,29 @@ export class ViewModel implements IViewModel, IBindingContext{
      * @param value New value read from the DOM.
      * @throws {Error} When the property is not registered.
      */
-    public setPropertyValueFromView(name: string, value: unknown): void {
+    public setPropertyValueFromView(name: string, value: unknown, debounce = 0, signal?: AbortSignal): void {
 
+        if (!Number.isFinite(debounce) || debounce < 0 || debounce > 2147483647) {
+            throw new RangeError('debounce must be between 0 and 2147483647 milliseconds');
+        }
         if (!this.hasRegisteredProperty(name)) throw new Error(`Property is not registered: ${name}`);
 
         if (Object.is(this.getPropertyValue(name), value)) return;
 
+        const nested = this.pendingViewWrites.has(name);
         this.writeAndNotify(name, value, true, true);
+
+        if (!nested && !this.disposed && this.hasRegisteredProperty(name) && this.hasPropertyAsyncValidator(name)) {
+
+            // DOM event handlers cannot await. Execution failures remain observable
+            // through async validation state; explicit validation still rejects.
+            void this.runPropertyValidationAsync(name, debounce, signal).catch(() => {});
+        }
     }
 
     /** Complete an accepted write even if its validator or callback throws. */
     private writeAndNotify(name: string, value: unknown, callbackExecute: boolean, fromView: boolean): void {
+
         const property = this.properties[name];
         const nested = fromView && this.pendingViewWrites.has(name);
         if (fromView) this.pendingViewWrites.add(name);
@@ -586,24 +604,36 @@ export class ViewModel implements IViewModel, IBindingContext{
         let failure: unknown;
 
         try {
+
             updated = this.setPropertyValue(name, value, callbackExecute);
+
         } catch (error) {
+
             failed = true;
             failure = error;
+
         } finally {
+
             if (fromView && !nested) this.pendingViewWrites.delete(name);
+
         }
 
         // No completion event for a removed/replaced property or disposed model.
         // Explicit writes nested inside a view write still use its suppression.
         if (!nested && property && this.properties[name] === property && !this.disposed && (updated || failed)) {
+
             try {
+
                 this.notifyPropertyChanged(name, this.getPropertyValue(name));
+
             } catch (error) {
+
                 // A secondary notification failure must not replace the write error.
                 if (!failed) throw error;
+
             }
         }
+
         if (failed) throw failure;
     }
 
@@ -797,6 +827,7 @@ export class ViewModel implements IViewModel, IBindingContext{
                 if (!failed) firstError = error;
                 failed = true;
             }
+
         }
         // Keep the original thrown value, including undefined, and synchronous
         // reentrancy. The registry mutation is committed before notification.
@@ -837,10 +868,13 @@ export class ViewModel implements IViewModel, IBindingContext{
             for(const validator of validators){
                 vals.add(validator);
             }
+
             this.validators[name] = {
                 validators: vals
             }
+
         }
+
         this.invalidateAsyncValidation(name);
     }
 
@@ -855,7 +889,6 @@ export class ViewModel implements IViewModel, IBindingContext{
         delete this.validators[name];
         this.invalidateAsyncValidation(name);
         if (this.hasPropertyBeenValidated(name)) this.resetPropertyValidationState(name);
-
     }
 
     /**
@@ -901,11 +934,14 @@ export class ViewModel implements IViewModel, IBindingContext{
     private validateAndPublish(name: string): boolean {
 
         const value = this.getPropertyValue(name);
+
         for(const val of this.validators[name].validators){
+
             if (!val.isValid(value)) {
                 this.notifyValidationStateChanged(name, false, val.getMessage?.(value));
                 return false;
             }
+
         }
         this.notifyValidationStateChanged(name, true);
 
@@ -923,6 +959,7 @@ export class ViewModel implements IViewModel, IBindingContext{
         let isValid = true;
 
         for(const propertyName in this.validators){
+
             if (!this.validateAndPublish(propertyName)) {
                 isValid = false;
             }
@@ -931,7 +968,7 @@ export class ViewModel implements IViewModel, IBindingContext{
         return isValid;
     }
 
-    /** Whether any explicit asynchronous validation is pending. */
+    /** Whether asynchronous validation is pending, including a debounce interval. */
     public get isValidating(): boolean { return this.asyncValidation.isValidating; }
 
     public hasPropertyAsyncValidator(name: string): boolean {
@@ -941,9 +978,13 @@ export class ViewModel implements IViewModel, IBindingContext{
 
     /** Registers opt-in async rules, merged in insertion order. Does not start I/O. */
     public registerPropertyAsyncValidator(name: string, validators: IAsyncViewModelValidator[]): void {
+
         if (this.disposed) throw new Error('ViewModel is disposed');
+
         const rules = this.asyncValidators.get(name) ?? new Set<IAsyncViewModelValidator>();
+
         for (const rule of validators) rules.add(rule);
+
         this.asyncValidators.set(name, rules);
         this.invalidateAsyncValidation(name);
     }
@@ -960,14 +1001,12 @@ export class ViewModel implements IViewModel, IBindingContext{
     public getPropertyAsyncValidationState(name: string): AsyncValidationState {
 
         return this.asyncValidation.state(name);
-
     }
 
     /** Subscribe to CustomEvent detail: propertyName, status, isValidating, error. */
     public subscribeAsyncValidationState(callback: (event: Event) => void): () => void {
 
         return this.asyncValidation.subscribe(callback);
-
     }
 
     /**
@@ -978,11 +1017,17 @@ export class ViewModel implements IViewModel, IBindingContext{
      */
     public validatePropertyAsync(name: string): Promise<boolean> {
 
+        return this.runPropertyValidationAsync(name);
+    }
+
+    private runPropertyValidationAsync(name: string, debounce = 0, ownerSignal?: AbortSignal): Promise<boolean> {
+
         if (this.disposed) return Promise.resolve(false);
 
         if (!this.hasRegisteredProperty(name)) return Promise.reject(new Error(`Property is not registered: ${name}`));
 
         return this.asyncValidation.validate(name, async signal => {
+
             const value = this.getPropertyValue(name);
             const sync = [...(this.validators[name]?.validators ?? [])];
             const async = [...(this.asyncValidators.get(name) ?? [])];
@@ -994,6 +1039,21 @@ export class ViewModel implements IViewModel, IBindingContext{
                 if (!valid) return { valid: false, message: rule.getMessage?.(value) };
 
             }
+
+            if (async.length && debounce > 0 && !signal.aborted) {
+
+                await new Promise<void>(resolve => {
+
+                    const finish = () => {
+                        clearTimeout(timer);
+                        signal.removeEventListener('abort', finish);
+                        resolve();
+                    };
+                    const timer = setTimeout(finish, debounce);
+                    signal.addEventListener('abort', finish, { once: true });
+                });
+            }
+
             for (const rule of async) {
 
                 if (signal.aborted) return { valid: false };
@@ -1002,8 +1062,10 @@ export class ViewModel implements IViewModel, IBindingContext{
                 if (!valid) return { valid: false, message: rule.getMessage?.(value) };
 
             }
+
             return { valid: true };
-        }, (valid, message) => this.recordValidationResult(name, valid, message));
+
+        }, (valid, message) => this.recordValidationResult(name, valid, message), ownerSignal);
     }
 
     /**
@@ -1028,7 +1090,6 @@ export class ViewModel implements IViewModel, IBindingContext{
         const failures = results.flatMap(result => result.failure ? [result.failure] : []);
 
         if (failures.length) throw new AsyncValidationError(failures);
-
         const currentNames = new Set([...Object.keys(this.validators), ...this.asyncValidators.keys()]);
         
         return !this.disposed && currentNames.size === names.length && names.every((name, index) =>

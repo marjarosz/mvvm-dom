@@ -7,11 +7,8 @@ import {
 } from './decoratorMetadata.js';
 
 type ValidatorProvider = IViewModelValidator | (() => IViewModelValidator);
-
 type ValidatorInput = ValidatorProvider | ValidatorProvider[];
-
 type AsyncValidatorProvider = IAsyncViewModelValidator | (() => IAsyncViewModelValidator);
-
 type AsyncValidatorInput = AsyncValidatorProvider | AsyncValidatorProvider[];
 
 // Track declarations per instance: stacked decorators share one declaration,
@@ -167,7 +164,9 @@ export function validate(input: ValidatorInput, callback?: string) {
  * Registers asynchronous rules on a reactive accessor without starting I/O.
  * Accepts rule instances, per-instance factories, or an array of either.
  * Supports stacking with @validate, @propertyChange and @propertyAlias.
- * Call model.validatePropertyAsync(name) or model.validateAsync() explicitly.
+ * Two-way binding edits validate automatically; use debounce on the binding
+ * to delay async rules. Programmatic writes require validatePropertyAsync(name)
+ * or validateAsync() explicitly.
  * The optional callback follows @validate write semantics; it does not run
  * after asynchronous validation completes. A redeclared derived accessor
  * replaces inherited rules for the same registered property name.
@@ -184,8 +183,9 @@ export function validateAsync(input: AsyncValidatorInput, callback?: string) {
 
         const metadata = getOrCreateReactivePropertyMetadata(context.metadata, context.name);
         metadata.asyncValidatorInput = input;
-        
+
         if (callback && !metadata.callback) metadata.callback = callback;
+        
         return decorateReactiveAccessor(value, context);
     };
 }
