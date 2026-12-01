@@ -1,0 +1,135 @@
+# Asynchronous validation
+
+Available in the upcoming 1.1.0 release. The synchronous validator interface,
+`@validate`, property setters and `validate()` retain their existing behavior.
+Async rules are registered separately and run **only on explicit request**.
+Do not pass an async function to the synchronous `isValid` interface.
+
+```ts
+import { ViewModel, AsyncValidationError } from 'mvvm-dom';
+
+const model = new ViewModel();
+model.registerProperties({ username: '', checking: false, requestError: '' });
+model.registerPropertyValidator('username', [{
+  isValid: value => typeof value === 'string' && value.trim().length >= 3,
+  getMessage: () => 'Enter at least three characters.'
+}]);
+model.registerPropertyAsyncValidator('username', [{
+  async isValid(value, signal) {
+    // Application endpoint; the library does not provide a backend.
+    const response = await fetch(`/api/usernames/available?name=${encodeURIComponent(String(value))}`, { signal });
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    const result: { available: boolean } = await response.json();
+    return result.available;
+  },
+  getMessage: () => 'This username is already taken.'
+}]);
+
+const unsubscribe = model.subscribeAsyncValidationState(() => {
+  model.setPropertyValueAndNotify('checking', model.isValidating);
+});
+
+async function submit() {
+  model.setPropertyValueAndNotify('requestError', '');
+  try {
+    if (!await model.validateAsync()) return;
+    // Save immediately using the values just checked.
+  } catch (error) {
+    if (!(error instanceof AsyncValidationError)) throw error;
+    model.setPropertyValueAndNotify('requestError', 'Unable to check the form. Please retry.');
+    // error.errors contains { propertyName, error } with original causes.
+  }
+}
+
+// On application teardown: unsubscribe(); model.dispose();
+```
+
+Existing bindings display completed validation results:
+
+```html
+<input data-bind="{value: username, mode: twoWay, triggerType: input}">
+<span data-validate-error="{message: username}"></span>
+<span data-bind="{visibility: checking}">Checking…</span>
+<span role="status" data-bind="{text: requestError}"></span>
+```
+
+To check on blur/input, call `validatePropertyAsync('username')` from your
+application's event command and handle its rejection. Debouncing is not built
+in. Use `@validateAsync` for async rules; `@validate` remains synchronous.
+
+## Decorator
+
+```ts
+import { ViewModel, validate, validateAsync } from 'mvvm-dom';
+
+class AccountModel extends ViewModel {
+  @validate({ isValid: value => String(value).length >= 3 })
+  @validateAsync(() => ({
+    async isValid(value, signal) {
+      const response = await fetch(`/api/usernames/available?name=${encodeURIComponent(String(value))}`, { signal });
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      return (await response.json()).available === true;
+    },
+    getMessage: () => 'This username is already taken.'
+  }))
+  accessor username = '';
+}
+
+const account = new AccountModel();
+// Registration and assignment do not start asynchronous I/O.
+account.username = 'anna';
+const valid = await account.validateAsync();
+account.dispose();
+```
+
+`@validateAsync(input, callback?)` accepts an instance, a factory or an array
+of either. Factories run once per accessor declaration per model instance.
+It makes the accessor reactive and supports stacking with `@validate`,
+`@propertyChange` and `@propertyAlias` in either order. Use the alias when
+calling `validatePropertyAsync`. A decorated derived redeclaration for the same
+property replaces inherited validators; undecorated inherited accessors retain
+their rules. The optional callback is a method name with the same write-time
+semantics as `@validate`; it is not an async completion callback.
+
+## API and lifecycle contract
+
+| Member | Behavior |
+| --- | --- |
+| `registerPropertyAsyncValidator(name, rules)` | Merges rule objects in registration order, deduplicating by identity; does not start validation. |
+| `unregisterPropertyAsyncValidator(name)` | Removes async rules, cancels pending work and resets the recorded validation result. Sync rules remain registered. |
+| `validatePropertyAsync(name): Promise<boolean>` | Runs sync rules first, then async rules sequentially against one captured value. First invalid rule wins. An unregistered property rejects. |
+| `validateAsync(): Promise<boolean>` | Checks all fields with registered sync or async rules concurrently and waits for all of them. An empty live model returns true. |
+| `isValidating` | True while any field has a current async validation request. |
+| `getPropertyAsyncValidationState(name)` | Returns an independent snapshot with `status`, `isValidating` and optional `error`. |
+| `subscribeAsyncValidationState(callback)` | Returns an unsubscribe function. Callback receives a CustomEvent with `detail.propertyName`, `status`, `isValidating`, `error`. |
+
+Statuses: `idle`, `pending`, `valid`, `invalid`, `error`. The existing
+`getPropertyValidationState()` and `isPropertyValid()` still describe the last
+completed result; they are **not a submission gate while a check is pending or
+has failed to execute**. Use the awaited boolean from `validateAsync()`.
+
+An invalid value resolves false and publishes its rule message through existing
+validation bindings. An execution error (including a thrown message formatter)
+sets status `error`, preserves the last completed result and rejects with the
+original thrown value. Form validation waits for all fields and rejects with
+`AsyncValidationError`, whose `errors` includes every field execution failure.
+
+A new check of the same field supersedes the previous one. Writes (including
+silent and decorated writes), property removal/re-registration, rule changes,
+manual validation state changes, reset and disposal invalidate affected work.
+Cancelled calls promptly resolve false even if the rule ignores its signal;
+late success or failure cannot overwrite newer state. `dispose()` aborts all
+pending signals, clears progress subscriptions and prevents later publication.
+Calls to async validation after disposal resolve false. Registering async rules
+after disposal throws.
+
+Form validation returns false if a checked field changes or is checked again
+while another field is still pending, or if the set of validated fields changes.
+Unrelated UI properties such as `checking` may update without invalidating the
+form. Values are captured by reference; in-place mutation of an object without
+a model write is not detected. Rules depending on other fields require the
+application to explicitly revalidate those dependent fields.
+
+Cancellation and invalid input both return false; inspect the async status to
+distinguish them. Completion does not automatically save, retry or lock fields.
+The caller controls these behaviors and must handle rejected promises.

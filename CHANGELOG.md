@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased — planned for 1.1.0
+
+- Add opt-in asynchronous property validators with AbortSignal, explicit
+  `validatePropertyAsync` / `validateAsync`, per-field progress snapshots and
+  model-wide `isValidating`. Preserve synchronous validation APIs.
+- Ignore stale results and promptly settle cancelled validations after writes,
+  resets, rule changes or disposal, including validators that ignore abort.
+- Separate invalid input from execution failures; form validation waits for all
+  fields and reports original causes in `AsyncValidationError`.
+- Add lifecycle, race-condition and shared-view regression tests, plus Polish
+  and English usage documentation. No built-in debounce.
+- Add `@validateAsync` for reactive accessors, including validator factories,
+  arrays, aliases, stacked sync validation and derived declaration overrides.
+
 ## 1.0.2 - 2026-11-23
 
 - Prevent disposed command bindings from reconnecting through callbacks retained

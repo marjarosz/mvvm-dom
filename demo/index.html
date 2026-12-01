@@ -204,7 +204,7 @@
     </section>
 
     <!-- ============================ 5. VALIDATION ============================ -->
-    <section class="card" id="validation" data-example="validation" data-source="validationDemo"><div class="section-heading"><div><span class="eyebrow">EXAMPLE 05</span><h2>Helpful feedback, built in</h2></div><button class="reset-button" data-reset="validation" aria-label="Reset Helpful feedback, built in">↻ Reset</button></div><p class="section-description">Correct the fields and submit. Validation state drives both messages and presentation.</p>
+    <section class="card" id="validation" data-example="validation" data-source="validationDemo asyncValidationDemo"><div class="section-heading"><div><span class="eyebrow">EXAMPLE 05</span><h2>Helpful feedback, built in</h2></div><button class="reset-button" data-reset="validation" aria-label="Reset Helpful feedback, built in">↻ Reset</button></div><p class="section-description">Correct the fields and submit. Validation state drives both messages and presentation.</p>
         <p class="hint">
             <code>@validate</code> rules, <code>data-validate-error</code> with
             <code>class</code> and <code>message</code>, whole-model <code>validate()</code>
@@ -237,6 +237,39 @@
             </div>
         </template>
         <div id="validHost"></div>
+        <div class="async-validation-intro">
+            <span class="eyebrow">COMING IN 1.1.0 · ASYNC VALIDATION</span>
+            <h3>A name worth waiting for</h3>
+            <p>Check a username as you type. Try <code>anna</code> or <code>admin</code> for a taken name,
+                <code>offline</code> for a service error, or choose your own. Change a name while checking to cancel the old request.</p>
+            <p class="hint">Local simulation · no network requests · nothing is saved.</p>
+        </div>
+        <template id="asyncValidTpl">
+            <form class="async-validation-demo" data-command="{submit: submitAsync}"
+                  data-bind="{attribute: checking, attributeName: aria-busy}">
+                <div>
+                    <label for="async-username">Username</label>
+                    <input id="async-username" autocomplete="off" spellcheck="false"
+                           aria-describedby="async-username-help async-username-error"
+                           data-bind="{value: username, mode: twoWay, triggerType: input}"
+                           data-command="{input: checkUsername}"
+                           data-validate-error="{class: username, errorClass: invalid, noErrorClass: ok}">
+                    <small id="async-username-help">3–20 characters. Letters, numbers, _ and -.</small>
+                    <small id="async-username-error" data-validate-error="{message: username}"></small>
+                    <div class="row async-validation-actions">
+                        <button type="button" data-command="{click: checkUsername}">Check again</button>
+                        <button type="submit" data-bind="{disabled: checking}">Validate account</button>
+                    </div>
+                </div>
+                <div class="async-validation-feedback" role="status" aria-live="polite" aria-atomic="true">
+                    <span class="chip" data-bind="{text: status}"></span>
+                    <p data-bind="{text: feedback}"></p>
+                    <p class="async-service-error" data-bind="{text: serviceError}"></p>
+                    <p class="async-submission" data-bind="{text: submission}"></p>
+                </div>
+            </form>
+        </template>
+        <div id="asyncValidHost"></div>
     </section>
 
     <!-- ============================ 6. CONVERTERS ============================ -->

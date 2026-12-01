@@ -25,6 +25,7 @@ example. Native `dragstart` supplies DataTransfer; the library handles drop.
 | Property aliases | Binding & event lab |
 | value, checked, readonly, radio, options, selectedValues | Form controls |
 | disabled, validation messages/classes, asynchronous commands | Workspace, commands, validation |
+| @validateAsync, pending state, cancellation, execution errors, validateAsync | Async username form in Validation (upcoming 1.1.0) |
 | text, interpolate, innerHTML strings and child views | Text & conditional views |
 | if, display, visibility, class, style, attribute | Text, workspace, converters, lab |
 | collection, nested paths, parent scope, parameterized commands | Collections and workspace |
@@ -60,6 +61,14 @@ The source panel includes `viewPanelsDemo.ts` with the complete ownership code.
 Examples are illustrative, not a backend: saves are simulated and task data is
 not persisted. The theme preference is optional localStorage state. All assets
 are local or embedded, with no font CDN or UI framework dependency.
+
+The async validation form uses a separate model from the synchronous example.
+`anna` and `admin` are taken; `offline` simulates a service execution error.
+Other syntactically valid names are available. The input command explicitly
+starts decorated async rules; the decorator itself does not start requests.
+Edits cancel earlier checks, reset disposes the model, and submit awaits
+`validateAsync()`. No backend calls or account creation occur. The source panel
+includes `asyncValidationDemo.ts`, including AbortSignal timer cleanup.
 
 ## Task order
 

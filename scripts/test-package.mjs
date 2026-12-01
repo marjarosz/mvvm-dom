@@ -52,7 +52,7 @@ try {
 
   let importIndex = 0;
 
-  for (const name of ['README.md', 'CHANGELOG.md', 'docs/guide.md', 'docs/guide.en.md', 'docs/api.md', 'docs/api.en.md', 'docs/custom-bindings.md', 'docs/custom-bindings.en.md', 'docs/testing.md', 'docs/testing.en.md', 'docs/releasing.md', 'docs/releasing.en.md']) {
+  for (const name of ['README.md', 'CHANGELOG.md', 'docs/guide.md', 'docs/guide.en.md', 'docs/api.md', 'docs/api.en.md', 'docs/async-validation.md', 'docs/async-validation.en.md', 'docs/custom-bindings.md', 'docs/custom-bindings.en.md', 'docs/testing.md', 'docs/testing.en.md']) {
     const text = await readFile(join(installed, name), 'utf8');
 
     for (const match of text.matchAll(/\]\(([^)]+)\)/g)) {

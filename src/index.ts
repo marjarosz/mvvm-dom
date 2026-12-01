@@ -31,4 +31,5 @@ export * from './viewListController.js';
 export * from './viewModel.js';
 export * from './viewModelFactoryBase.js';
 export * from './validation/viewModelValidator.js';
+export { AsyncValidationError, type AsyncValidationState, type IAsyncViewModelValidator } from './validation/asyncValidation.js';
 export { OptionValue, type IOptionValue } from './bindings/optionsBinding.js';
