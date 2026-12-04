@@ -620,6 +620,21 @@ function autoRegisterCommands(): ...
 - Zwraca standardowy dekorator klasy.
 - @throws {Error} gdy zastosowany do czegoś innego niż klasa.
 
+## Walidacja asynchroniczna
+
+`IAsyncViewModelValidator`, `AsyncValidationState` i `AsyncValidationError`
+są eksportowane z `mvvm-dom`. ViewModel udostępnia `registerPropertyAsyncValidator`,
+`unregisterPropertyAsyncValidator`, `hasPropertyAsyncValidator`, `validatePropertyAsync`,
+`validateAsync`, `getPropertyAsyncValidationState`, `subscribeAsyncValidationState`
+i getter `isValidating`. Zobacz [pełny kontrakt i sygnatury](async-validation.md).
+Edycja przez binding automatycznie uruchamia łączną walidację. `debounce` ustawiane
+osobno na bindingu opóźnia tylko reguły async (domyślnie 0); jawna walidacja pomija opóźnienie.
+`IBindingContext` dodaje opcjonalny odczyt/subskrypcję stanu async dla
+prezentacji walidacji; walidacja synchroniczna pozostaje bez zmian.
+`IValidationErrorBinding.setValidating?(isValidating: boolean)` to opcjonalna
+obsługa postępu. Typ fabryki `aria` przyjmuje `messageId` i steruje poprawnością,
+powiązaniem komunikatów oraz stanem oczekiwania pola; szczegóły w przewodniku powyżej.
+
 ## compositeDisposable
 
 `dispose()` loguje błędy sprzątania przez `console.warn(message, error)` i kontynuuje zwalnianie zasobów. Log zawiera oryginalną rzuconą wartość. Błąd natychmiastowego wykonania teardownu w `add()` po zwolnieniu trafia do wywołującego.

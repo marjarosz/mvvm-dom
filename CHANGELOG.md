@@ -2,6 +2,41 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.1.0 - 2026-12-04
+
+- Add opt-in asynchronous property validators with AbortSignal, explicit
+  `validatePropertyAsync` / `validateAsync`, per-field progress snapshots and
+  model-wide `isValidating`. Preserve synchronous validation APIs.
+- Add `@validateAsync` for reactive accessors, including validator factories,
+  arrays, aliases, stacked sync validation and derived declaration overrides.
+- Automatically validate async fields on binding edits, with optional per-binding
+  `debounce` in milliseconds (default 0). Sync checks and model writes remain
+  immediate; explicit validation bypasses delays. Cancel timers and requests on
+  replacement, reset and disposal. Demonstrate a 400 ms delay in the demo.
+- Add opt-in `data-validate-error="{aria: field, messageId: error-id}"`
+  for aria-invalid, error references and async aria-busy. Preserve help-text
+  references and release owned attributes on disposal. Validate once on focus
+  when multiple error bindings share the same element and property.
+- Export `AsyncValidationError`, the `AsyncValidationState` and
+  `IAsyncViewModelValidator` types, and the `ViewModel` members
+  `registerPropertyAsyncValidator`, `unregisterPropertyAsyncValidator`,
+  `hasPropertyAsyncValidator`, `getPropertyAsyncValidationState`,
+  `subscribeAsyncValidationState`, `validatePropertyAsync`, `validateAsync` and
+  the `isValidating` getter. `AsyncValidationController` stays internal.
+- `IBindingContext.setPropertyValueFromView` accepts optional `debounce` and
+  `signal` parameters and `IValidationErrorBinding.setValidating` is an optional
+  member, so implementations written for 1.0.x still compile and behave as before.
+- Defer automatic sync-only success for fields with async rules until
+  combined validation. Writes, initial async-decorated registration and View
+  focus no longer briefly mark pending input valid. Keep the last completed
+  presentation while waiting; explicit synchronous validation remains available.
+- Ignore stale results and promptly settle cancelled validations after writes,
+  resets, rule changes or disposal, including validators that ignore abort.
+- Separate invalid input from execution failures; form validation waits for all
+  fields and reports original causes in `AsyncValidationError`.
+- Add lifecycle, race-condition and shared-view regression tests, plus Polish
+  and English usage documentation, including recommended per-field debounce.
+
 ## 1.0.2 - 2026-11-23
 
 - Prevent disposed command bindings from reconnecting through callbacks retained

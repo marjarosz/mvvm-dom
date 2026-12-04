@@ -47,6 +47,9 @@ Nie włączaj `experimentalDecorators`: biblioteka korzysta ze standardowych
 dekoratorów i auto-accessorów. Przy błędach instalacji najpierw sprawdź wersję
 Node i wynik `npm ci`; nie osłabiaj asercji testów, aby uzyskać zielony wynik.
 
+Zasady wyboru wersji, otagowania i ścieżki publikacji na npm opisuje
+[Publikowanie wersji](releasing.md).
+
 ## Demo i GitHub Pages
 
 ```sh

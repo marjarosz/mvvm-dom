@@ -9,6 +9,7 @@ import { CollectionsDemoModel, ArrayDemoModel } from './vms/collectionsDemo';
 import { ViewPanelsDemoModel } from './vms/viewPanelsDemo';
 import { CommandsDemoModel } from './vms/commandsDemo';
 import { ValidationDemoModel } from './vms/validationDemo';
+import { AsyncValidationDemoModel } from './vms/asyncValidationDemo';
 import { ConvertersDemoModel } from './vms/convertersDemo';
 import { CustomDemoModel } from './vms/customDemo';
 import { DragDemoModel } from './vms/dragDemo';
@@ -69,7 +70,11 @@ const examples: Example[] = [
 
     simple('commands', 'cmdsTpl', 'cmdsHost', () => new CommandsDemoModel()),
 
-    simple('validation', 'validTpl', 'validHost', () => new ValidationDemoModel()),
+    { id: 'validation', create: () => {
+        const sync = mountSection('validTpl', 'validHost', new ValidationDemoModel());
+        const async = mountSection('asyncValidTpl', 'asyncValidHost', new AsyncValidationDemoModel());
+        return () => { async.dispose(); sync.dispose(); };
+    } },
 
     simple('converters', 'convTpl', 'convHost', () => new ConvertersDemoModel()),
 

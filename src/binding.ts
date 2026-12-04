@@ -14,6 +14,9 @@ export interface IBinding{
     /** The binding direction resolved from the `mode` argument (defaults to OneWay). */
     readonly mode: BindingMode;
 
+    /** Delay before async validation, in milliseconds. Model writes remain immediate. */
+    readonly validationDebounce?: number;
+
     /** Optional lifecycle around initial values and subscriptions for all bindings in a view. */
     beginInitialization?(): void;
     
@@ -63,6 +66,8 @@ export abstract class Binding {
     /** The binding direction resolved from the `mode` argument (defaults to OneWay). */
     public readonly mode: BindingMode;
 
+    public readonly validationDebounce: number;
+
     protected propertyChange: IPropertyChangeEventTarget = new PropertyChangeEventTarget();
 
     protected readonly propertyListeners = new Set<(event: Event) => void>();
@@ -107,6 +112,13 @@ export abstract class Binding {
         }
 
         this.mode = mode === undefined ? BindingMode.OneWay : mode;
+        const delay = this.args.debounce === undefined ? 0 : Number(this.args.debounce);
+
+        if (!Number.isFinite(delay) || delay < 0 || delay > 2147483647 || this.args.debounce === '') {
+            throw new SyntaxError('Binding: debounce must be a non-negative number of milliseconds (at most 2147483647)');
+        }
+        
+        this.validationDebounce = delay;
 
     }
 

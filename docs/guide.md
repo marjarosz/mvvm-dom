@@ -580,7 +580,7 @@ Tabela opisuje wartości przekazane do bindingu (po konwersji dla bindingów zwy
 | `if` | Odmontowuje fragment | `TypeError` | `true` montuje, `false` odmontowuje; inne typy odrzucane. |
 | `collection` | Brak wierszy | `TypeError` | Wymaga tablicy (również `CollectionObserver`); `[]` usuwa wiersze. |
 
-W 1.0.1 zmieniły się reguły nullish dla `class`, `style`, `display` i `radio`. Czyszczenie `style` może usunąć styl wpisany w szablonie już przy pierwszym renderze. Binding całego stylu nie chroni deklaracji innych bindingów - do współpracy używaj `styleName`. Dla pustej opcji radio przekazuj jawnie `''`, zamiast nullish. Obiekt w tekstowej ścieżce nadal daje np. `[object Object]`; tabela nie dodaje automatycznej walidacji typów.
+W 1.0.1 zmieniły się reguły nullish dla `class`, `style`, `display` i `radio`. Czyszczenie `style` może usunąć styl wpisany w szablonie już przy pierwszym renderze. Binding całego stylu nie chroni deklaracji innych bindingów — do współpracy używaj `styleName`. Dla pustej opcji radio przekazuj jawnie `''`, zamiast nullish. Obiekt w tekstowej ścieżce nadal daje np. `[object Object]`; tabela nie dodaje automatycznej walidacji typów.
 
 ### `innerHTML`
 
@@ -690,6 +690,11 @@ Obsługuje inputy, textarea oraz input typu file.
 <input data-bind="{value: name, mode: twoWay, triggerType: input}">
 <input type="file" data-bind="{value: files, mode: oneWayToSource}">
 ```
+
+Opcjonalne `debounce: 400` opóźnia walidację async o 400 ms od ostatniej edycji,
+osobno dla każdego pola. Nie opóźnia zapisu modelu ani walidatorów sync.
+Przy `input` z regułami async zalecamy 300–500 ms; domyślna wartość to 0.
+Anulowanie i zapis formularza opisuje [walidacja async](async-validation.md).
 
 `triggerType`:
 
@@ -1455,6 +1460,9 @@ otwarcia pliku). `key` domyślnie anuluje dopasowane skróty, chyba że podano
 `preventDefault: false`. Pozostałe komendy nie modyfikują zdarzenia.
 
 ## 10. Walidacja
+
+Reguły asynchroniczne dostępne od wersji 1.1.0 opisuje
+[walidacja asynchroniczna](async-validation.md). Poniższe API pozostają synchroniczne.
 
 Przepływ walidacji:
 

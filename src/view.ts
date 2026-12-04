@@ -130,6 +130,8 @@ export class View implements IView {
 
     private disposed = false;
 
+    private readonly validationLifetime = new AbortController();
+
     /** Whether the view has been disposed. */
     get isDisposed(): boolean {
         return this.disposed;
@@ -167,12 +169,20 @@ export class View implements IView {
             const importedNode = this.prepareTemplate(template);
 
             if (context) {
+
                 this.disposables.add(() => context.unsubscribeProperties(this.propertyChangeCallback));
                 context.subscribeProperties(this.propertyChangeCallback);
                 this.disposables.add(() => context.unsubscribeValidationState(this.validationStateChangeCallback));
                 context.subscribeValidationState(this.validationStateChangeCallback);
                 this.disposables.add(() => context.unsubscribeValidationReset(this.validationResetCallback));
                 context.subscribeValidationReset(this.validationResetCallback);
+                const stopAsync = context.subscribeAsyncValidationState?.(event => {
+                    if (this.disposed) return;
+                    const { propertyName, isValidating } = (event as CustomEvent<{ propertyName: string; isValidating: boolean }>).detail;
+                    for (const binding of this.errors[propertyName] ?? []) binding.setValidating?.(isValidating);
+                });
+
+                if (stopAsync) this.disposables.add(stopAsync);
             }
 
             this.prepareStructuralBindings(importedNode);
@@ -218,6 +228,7 @@ export class View implements IView {
 
             // Descendants of a captured template are prepared when it mounts.
             if (!fragment.contains(element)) continue;
+
             const declarations = this.readBindings(element.getAttribute('data-bind')!, 'data-bind');
             const other: string[] = [];
             let structural: { bind: ParsedBinding; create: StructuralBindingFactory } | undefined;
@@ -370,6 +381,7 @@ export class View implements IView {
             if(bindsVE){
 
                 const veArray = this.readBindings(bindsVE, 'data-validate-error');
+                const focusProperties = new Set<string>();
 
                 for(const bindElementVE of veArray){
 
@@ -379,16 +391,16 @@ export class View implements IView {
                         this.disposables.addDisposable(errorObj);
                         const validateFocusCallback = () => {
                             /** Runs property validation on focus-in. */
-                            if(this._dataContext){
+                            if(this._dataContext && !this._dataContext.hasPropertyAsyncValidator?.(bindElementVE.propertyName)){
                                 this._dataContext.validateProperty(bindElementVE.propertyName);
                             }
                         };
 
-                        this.disposables.add(() => {
-                            ve.removeEventListener('focusin', validateFocusCallback);
-                        });
-
-                        ve.addEventListener('focusin', validateFocusCallback);
+                        if (!focusProperties.has(bindElementVE.propertyName)) {
+                            focusProperties.add(bindElementVE.propertyName);
+                            this.disposables.add(() => ve.removeEventListener('focusin', validateFocusCallback));
+                            ve.addEventListener('focusin', validateFocusCallback);
+                        }
 
                         if(bindElementVE.propertyName in this.errors){
                             this.errors[bindElementVE.propertyName].push(errorObj);
@@ -400,6 +412,8 @@ export class View implements IView {
 
                         if (state?.validated) errorObj.setValid(state.isValid, state.message);
                         else if (state) errorObj.reset();
+                        const asyncState = this._dataContext?.getPropertyAsyncValidationState?.(bindElementVE.propertyName);
+                        if (asyncState) errorObj.setValidating?.(asyncState.isValidating);
                     }
                 }
             }
@@ -427,6 +441,7 @@ export class View implements IView {
         }
 
         this.disposed = true;
+        this.validationLifetime.abort();
 
         // Zapisz context przed sprzątaniem, aby nie mutować pól do których
         // odnoszą się callbacki sprzątające w trakcie dispose.
@@ -441,6 +456,7 @@ export class View implements IView {
                 context.dispose();
             }
         } finally {
+
             this._nodeList = [];
             this.structuralBindings.clear();
             this.rootFragments.clear();
@@ -484,6 +500,7 @@ export class View implements IView {
     private validationStateChanged(event: Event) {
 
         if((event as IValidationStateChangeEvent).propertyName in this.errors){
+
             for(const erCh of this.errors[(event as IValidationStateChangeEvent).propertyName]){
                 erCh.setValid((event as IValidationStateChangeEvent).isValid, (event as IValidationStateChangeEvent).message );
             }
@@ -494,6 +511,7 @@ export class View implements IView {
     private validationStateReset(event: Event) {
 
         if((event as IValidationStateChangeEvent).propertyName in this.errors){
+            
             for(const erCh of this.errors[(event as IValidationStateChangeEvent).propertyName]){
                 erCh.reset();
             }
@@ -512,7 +530,7 @@ export class View implements IView {
         this.activeEdit = { binding, value };
 
         try {
-            if (context.setPropertyValueFromView) context.setPropertyValueFromView(name, value);
+            if (context.setPropertyValueFromView) context.setPropertyValueFromView(name, value, binding.validationDebounce, this.validationLifetime.signal);
             else context.setPropertyValue(name, value);
         } finally {
             this.activeEdit = previous;

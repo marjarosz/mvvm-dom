@@ -616,6 +616,21 @@ function autoRegisterCommands(): ...
 - Returns a standard class decorator.
 - @throws {Error} when applied to anything other than a class.
 
+## Asynchronous validation
+
+`IAsyncViewModelValidator`, `AsyncValidationState` and `AsyncValidationError`
+are exported from `mvvm-dom`. ViewModel exposes `registerPropertyAsyncValidator`,
+`unregisterPropertyAsyncValidator`, `hasPropertyAsyncValidator`, `validatePropertyAsync`,
+`validateAsync`, `getPropertyAsyncValidationState`, `subscribeAsyncValidationState`
+and the `isValidating` getter. See the [complete contract and signatures](async-validation.en.md).
+Binding edits automatically run combined validation. `debounce` on each binding
+delays only async rules (default 0); explicit validation bypasses the delay.
+`IBindingContext` adds optional async state query/subscription methods for
+validation presentation; synchronous validation remains unchanged.
+`IValidationErrorBinding.setValidating?(isValidating: boolean)` is an optional
+progress hook. Factory type `aria` supports `messageId` and manages field
+validity, error references and busy state; see the guide linked above.
+
 ## compositeDisposable
 
 `dispose()` logs teardown failures with `console.warn(message, error)` and continues cleanup. The original thrown value is included. Errors from immediate teardown execution in `add()` after disposal propagate to its caller.

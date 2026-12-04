@@ -45,6 +45,9 @@ Do not enable `experimentalDecorators`: the library uses standard decorators
 and auto-accessors. If installation fails, first check the Node version and the
 output of `npm ci`; do not weaken test assertions just to get a green run.
 
+The versioning rules, tagging and the npm publish paths are described in
+[Releasing](releasing.en.md).
+
 ## Demo and GitHub Pages
 
 ```sh

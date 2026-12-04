@@ -25,6 +25,9 @@ export type ReactivePropertyMetadata = {
      */
     validatorInput?: unknown;
 
+    /** Raw validator providers passed to @validateAsync; registration only. */
+    asyncValidatorInput?: unknown;
+
     /** Set to `true` once the accessor has been wired as reactive. */
     reactive?: boolean;
 
