@@ -1,6 +1,6 @@
 # Asynchronous validation
 
-Available in the upcoming 1.1.0 release. The synchronous validator interface,
+Available since version 1.1.0. The synchronous validator interface,
 `@validate` and `validate()` remain synchronous. Fields without async rules
 retain their existing automatic validation behavior.
 Async rules are registered separately and run automatically on changed values
@@ -170,6 +170,7 @@ and test your application with its target assistive technologies.
 | --- | --- |
 | `registerPropertyAsyncValidator(name, rules)` | Merges rule objects in registration order, deduplicating by identity; does not start validation. |
 | `unregisterPropertyAsyncValidator(name)` | Removes async rules, cancels pending work and resets the recorded validation result. Sync rules remain registered. |
+| `hasPropertyAsyncValidator(name)` | Reports whether the property has registered async rules. A View then skips synchronous validation on writes and on focus. |
 | `validatePropertyAsync(name): Promise<boolean>` | Runs sync rules first, then async rules sequentially against one captured value. First invalid rule wins. An unregistered property rejects. |
 | `validateAsync(): Promise<boolean>` | Checks all fields with registered sync or async rules concurrently and waits for all of them. An empty live model returns true. |
 | `isValidating` | True while any field has a current async validation request. |

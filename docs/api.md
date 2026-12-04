@@ -620,13 +620,13 @@ function autoRegisterCommands(): ...
 - Zwraca standardowy dekorator klasy.
 - @throws {Error} gdy zastosowany do czegoś innego niż klasa.
 
-## Walidacja asynchroniczna (przygotowywana do 1.1.0)
+## Walidacja asynchroniczna
 
 `IAsyncViewModelValidator`, `AsyncValidationState` i `AsyncValidationError`
 są eksportowane z `mvvm-dom`. ViewModel udostępnia `registerPropertyAsyncValidator`,
-`unregisterPropertyAsyncValidator`, `validatePropertyAsync`, `validateAsync`,
-`getPropertyAsyncValidationState`, `subscribeAsyncValidationState` i getter
-`isValidating`. Zobacz [pełny kontrakt i sygnatury](async-validation.md).
+`unregisterPropertyAsyncValidator`, `hasPropertyAsyncValidator`, `validatePropertyAsync`,
+`validateAsync`, `getPropertyAsyncValidationState`, `subscribeAsyncValidationState`
+i getter `isValidating`. Zobacz [pełny kontrakt i sygnatury](async-validation.md).
 Edycja przez binding automatycznie uruchamia łączną walidację. `debounce` ustawiane
 osobno na bindingu opóźnia tylko reguły async (domyślnie 0); jawna walidacja pomija opóźnienie.
 `IBindingContext` dodaje opcjonalny odczyt/subskrypcję stanu async dla

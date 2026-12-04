@@ -1500,7 +1500,7 @@ event.
 
 ## 10. Validation
 
-For opt-in asynchronous rules in the upcoming 1.1.0, see
+For opt-in asynchronous rules available since 1.1.0, see
 [asynchronous validation](async-validation.en.md). The APIs below remain synchronous.
 
 The validation flow:

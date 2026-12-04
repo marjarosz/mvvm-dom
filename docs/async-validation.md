@@ -1,6 +1,6 @@
 # Walidacja asynchroniczna
 
-Funkcja przygotowywana do 1.1.0. Dotychczasowy interfejs walidatora, dekorator
+Funkcja dostępna od wersji 1.1.0. Dotychczasowy interfejs walidatora, dekorator
 `@validate` i `validate()` pozostają synchroniczne. Pola bez reguł async zachowują
 dotychczasową automatyczną walidację. Reguły async
 rejestruje się osobno; uruchamiają się automatycznie po zmianie wartości przez
@@ -171,6 +171,7 @@ Aplikację należy sprawdzić z docelowymi technologiami asystującymi.
 | --- | --- |
 | `registerPropertyAsyncValidator(name, rules)` | Łączy reguły w kolejności rejestracji, deduplikuje po tożsamości. Nie uruchamia walidacji. |
 | `unregisterPropertyAsyncValidator(name)` | Usuwa reguły async, anuluje pracę i resetuje zapisany wynik. Reguły synchroniczne pozostają. |
+| `hasPropertyAsyncValidator(name)` | Mówi, czy pole ma reguły async. View pomija wtedy walidację synchroniczną na zapisie i na fokusie. |
 | `validatePropertyAsync(name): Promise<boolean>` | Sprawdza przechwyconą wartość: najpierw reguły sync, potem kolejno async. Pierwsza niepoprawna reguła kończy sprawdzanie pola. Brak zarejestrowanej właściwości odrzuca Promise. |
 | `validateAsync(): Promise<boolean>` | Sprawdza równolegle pola z regułami sync lub async, czeka na wszystkie. Pusty aktywny model zwraca true. |
 | `isValidating` | True, gdy model ma trwające sprawdzanie dowolnego pola. |

@@ -616,13 +616,13 @@ function autoRegisterCommands(): ...
 - Returns a standard class decorator.
 - @throws {Error} when applied to anything other than a class.
 
-## Asynchronous validation (upcoming 1.1.0)
+## Asynchronous validation
 
 `IAsyncViewModelValidator`, `AsyncValidationState` and `AsyncValidationError`
 are exported from `mvvm-dom`. ViewModel exposes `registerPropertyAsyncValidator`,
-`unregisterPropertyAsyncValidator`, `validatePropertyAsync`, `validateAsync`,
-`getPropertyAsyncValidationState`, `subscribeAsyncValidationState` and the
-`isValidating` getter. See the [complete contract and signatures](async-validation.en.md).
+`unregisterPropertyAsyncValidator`, `hasPropertyAsyncValidator`, `validatePropertyAsync`,
+`validateAsync`, `getPropertyAsyncValidationState`, `subscribeAsyncValidationState`
+and the `isValidating` getter. See the [complete contract and signatures](async-validation.en.md).
 Binding edits automatically run combined validation. `debounce` on each binding
 delays only async rules (default 0); explicit validation bypasses the delay.
 `IBindingContext` adds optional async state query/subscription methods for

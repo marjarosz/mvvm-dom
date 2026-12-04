@@ -1461,7 +1461,7 @@ otwarcia pliku). `key` domyślnie anuluje dopasowane skróty, chyba że podano
 
 ## 10. Walidacja
 
-Reguły asynchroniczne przygotowywane do 1.1.0 opisuje
+Reguły asynchroniczne dostępne od wersji 1.1.0 opisuje
 [walidacja asynchroniczna](async-validation.md). Poniższe API pozostają synchroniczne.
 
 Przepływ walidacji:

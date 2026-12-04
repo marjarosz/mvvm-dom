@@ -135,23 +135,21 @@ content; string values passed to `innerHTML` must be trusted HTML.
 | --- | --- | --- |
 | Usage and examples | [User guide](docs/guide.en.md) | [Podręcznik](docs/guide.md) |
 | Public API | [API reference](docs/api.en.md) | [Referencja API](docs/api.md) |
-| Async validation (upcoming 1.1.0) | [Async validation](docs/async-validation.en.md) | [Walidacja async](docs/async-validation.md) |
+| Async validation | [Async validation](docs/async-validation.en.md) | [Walidacja async](docs/async-validation.md) |
 | Extension points | [Custom bindings](docs/custom-bindings.en.md) | [Własne bindingi](docs/custom-bindings.md) |
 | Build and tests | [Development guide](docs/testing.en.md) | [Budowanie i testy](docs/testing.md) |
 | Release process | [Releasing](docs/releasing.en.md) | [Publikowanie wersji](docs/releasing.md) |
 
 ## Roadmap
 
-These are future directions, **not features available in 1.0.2**. Planned items
+These are future directions, **not features available in 1.1.0**. Planned items
 express intended work; API details, release order and timing may change.
 Considering items are exploratory. No release dates are committed.
 
 | Direction | Status | Intended benefit |
 | --- | --- | --- |
-| Async validation | Implemented for upcoming 1.1.0 | Explicit async validation, pending state, cancellation and execution errors; see the guide above |
-| Accessible validation feedback | Implemented for upcoming 1.1.0 | Opt-in ARIA validation binding, linked error descriptions and async busy state |
 | Batched notifications | Planned | Fewer repeated DOM updates during related model changes |
-| One-time bindings and delayed value propagation | Planned | More control over when values propagate; async validation debounce is already included in 1.1.0 |
+| One-time bindings and delayed value propagation | Planned | More control over when values propagate; the async validation debounce shipped in 1.1.0 |
 | Declarative sub-views / components | Planned | Compose views with their own models and parameters |
 | Keyed reconciliation for large collections | Planned | Retain row identity across replacement data and improve matching performance |
 | Routing companion package | Planned | Navigation built on the view-composition API |
